@@ -6,7 +6,7 @@
 #   512k = 524288  the full layers' KV from row 32,768 on in int8 (the rows below in f16, bit for bit as 256k), 15.24 GiB a card
 # Any CTX above 262144 takes the int8 mode by itself (INK2_KV8=0/1 forces it). 32768: 11.8 GiB a card. Pictures when DATA holds
 # the vision projector (setup.sh) and build/ink2_vis exists, INK2_PICTURES=0 turns them off. Ready in ~30-70 s. Ctrl-C or
-# SIGTERM stops both. The log goes to the terminal and, with each line's time, to DATA/ink2-PORT.log (INK2_LOG: another file,
+# SIGTERM stops both. INK2_HOST: the address the server listens on (127.0.0.1). The log goes to the terminal and, with each line's time, to DATA/ink2-PORT.log (INK2_LOG: another file,
 # 0 = none). INK2_* switches pass through to the engine (docs/INKLING2.md); INK2_OA_MTP / INK2_OA_LOOKUP set the
 # server's default drafts (3 / 15), INK2_LOOP_TEXT / INK2_LOG_EVERY its loop limit for answers and tool calls (16000
 # characters) and its progress line while a request runs (60 s), INK2_EFFORT the reasoning effort of a request that names
@@ -134,5 +134,5 @@ for i in $(seq 180); do [ -S "$SOCK" ] && break; kill -0 $EP 2>/dev/null || { ec
 [ -S "$SOCK" ] || { echo "no engine socket after 180 s" >&2; exit 1; }
 export INK2_ENGINE_PID=$EP
 TOK=(); [ -x "$B/ink2_tok" ] && TOK=(--tok "$B/ink2_tok")   # the tokenizer that stays up (a build from before it: llama-tokenize a request)
-"$D/venv/bin/python" "$SERVER" --port "$PORT" --sock "$SOCK" --ctx "$CTX" --model "$D/Inkling-2-Mini-NVFP4-Q8_0.gguf" \
+"$D/venv/bin/python" "$SERVER" --host "${INK2_HOST:-127.0.0.1}" --port "$PORT" --sock "$SOCK" --ctx "$CTX" --model "$D/Inkling-2-Mini-NVFP4-Q8_0.gguf" \
   --tokenizer "$B/llama.cpp/build/bin/llama-tokenize" --gguf-py "$B/llama.cpp/gguf-py" --vision-device "$DEVICE" --vision-residency "$RESIDENCY" ${VIS[@]+"${VIS[@]}"} ${TOK[@]+"${TOK[@]}"} ${SL[@]+"${SL[@]}"}

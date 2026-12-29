@@ -7,6 +7,7 @@
 # The m5n kernels already compute in f32 throughout (f16 only for K/V storage, cublasSgemm for the dense prompt GEMMs); the
 # P5000 build adds the target arch, the output directory and the explicit -DM5N_P5000=1 guard for its opt-in DP4A path.
 # Guarded like q4e's gradi.sh: no build under 30 GiB free RAM, and nvcc stops when MemAvailable falls under 20 GiB.
+# BUILD_MIN_GIB / BUILD_STOP_GIB: other limits, for a machine that runs no engine (the Containerfile sets them).
 #
 # The sm_60 build runs engine-mg/tools/sassfix.py between ptxas and fatbinary: it takes the register bank conflicts out of the FP16
 # read's products (the same instructions, other register numbers; read back and compared), so the results keep every bit. A few minutes
@@ -21,7 +22,7 @@ if [ "$P5000" = 1 ]; then ARCH=sm_61; fi
 P5000_DEF=; if [ "$P5000" = 1 ]; then P5000_DEF=-DM5N_P5000=1; fi
 mkdir -p "$(dirname "$OUT")"
 avail() { awk '/^MemAvailable:/{print int($2/1048576)}' /proc/meminfo; }
-[ "$(avail)" -lt 30 ] && { echo "build: only $(avail) GiB free, no build"; exit 1; }
+[ "$(avail)" -lt "${BUILD_MIN_GIB:-30}" ] && { echo "build: only $(avail) GiB free, no build"; exit 1; }
 CXX=${CXX:-g++-13}; PY=${PY:-python3}
 ARCH=${ARCH:-sm_60}
 [[ "$ARCH" =~ ^sm_[0-9]+$ ]] || { echo "build: ARCH=$ARCH: sm_60 (the default) or sm_61"; exit 1; }
@@ -122,7 +123,7 @@ rm -f "$OUT.new"
 (renice -n 5 $BASHPID > /dev/null; steps > "$OUT.log" 2>&1) &
 P=$!
 while kill -0 $P 2>/dev/null; do
-  if [ "$(avail)" -lt 20 ]; then echo "build: RAM low ($(avail) GiB), stopped"; pkill -P $P; kill $P; exit 1; fi
+  if [ "$(avail)" -lt "${BUILD_STOP_GIB:-20}" ]; then echo "build: RAM low ($(avail) GiB), stopped"; pkill -P $P; kill $P; exit 1; fi
   sleep 2
 done
 wait $P || echo "build: failed, see $OUT.log"

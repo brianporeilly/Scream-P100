@@ -1,0 +1,23 @@
+# The build context for Containerfile (podman reads this file too). A pattern here also matches files: "build*" would drop build.sh
+.git
+.github
+docs
+history
+**/__pycache__
+**/*.md
+build
+build-32g
+build-4x
+build-p5000
+build-q35
+build-q35-p5000
+engine-*/build
+engine-*/build-f16
+engine-*/build-p5000
+engine-mg/mg
+engine-mg/mg.log
+engine-m5n/m5n
+engine-m5n/m5n.log
+third_party/llama.cpp
+my-profile*.json
+results*.json
