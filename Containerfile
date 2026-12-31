@@ -57,6 +57,8 @@ RUN bash engine-q4e/build.sh
 # where none runs, so the limits are lower here
 FROM toolchain AS mg
 ENV BUILD_MIN_GIB=6 BUILD_STOP_GIB=2
+# mg lends VRAM with strata-split-2's code (its build.sh compiles this one file of engine/)
+COPY engine/src/elastic.cpp engine/src/elastic.hpp engine/src/
 COPY engine-mg engine-mg
 RUN bash engine-mg/build.sh || { tail -n 60 engine-mg/mg.log; exit 1; }
 
@@ -103,6 +105,7 @@ RUN git -c advice.detachedHead=false clone -q --depth 1 --branch "$STRATA_TAG" h
  && /opt/strata/.venv/bin/pip install -q --no-cache-dir -r /opt/strata/requirements.txt \
  && touch /opt/strata/.venv/.setup-ok
 COPY engine-q35/serve_qwen4.py engine-q35/serve_qwen4.py
+COPY engine-q35/serve_extra engine-q35/serve_extra
 # the encoder after serve_qwen4.py, which changes one of its headers; no NCCL: the runtime image has none, and one card runs it
 RUN python3 engine-q35/serve_qwen4.py /opt/strata \
  && cmake -S /opt/strata/tools/vision -B /tmp/vision -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR=$PWD/third_party/llama.cpp \
